@@ -1190,6 +1190,7 @@ setInterval(()=>{ if(isLive){ const n=new Date(); min=n.getHours()*60+n.getMinut
     <div id="holList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:42vh;"></div>
   </div>
 </div>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');</script>
 </body>
 </html>
 
