@@ -1,0 +1,1268 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="UTF-8">
+
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #0b0d12; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 14px; }
+  .bar { background: #1c1f26; padding: 10px 16px; border-radius: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid #2c303a; }
+  .bar button { background: #2a2f3a; color: #fff; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+  .phone { width: 380px; min-height: 820px; justify-content: space-between; box-shadow: 0 25px 60px rgba(0,0,0,0.8); background: #12151c; border: 5px solid #2c2f36; border-radius: 38px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .widget { background: #1e232d; border-radius: 22px; padding: 16px; border: 1px solid #2e3545; }
+  .row1 { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .badge { padding: 3px 8px; border-radius: 8px; background: rgba(62,130,247,0.2); color: #5b9bff; }
+  .title { font-size: 20px; font-weight: 700; margin: 4px 0; }
+  .sub { display: flex; justify-content: space-between; font-size: 13px; color: #9a9fa8; }
+  .room { background: #2c3240; color: #fff; padding: 2px 8px; border-radius: 6px; }
+  .app { background: #181b22; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .days { display: flex; gap: 4px; }
+  .day { flex: 1; background: #222630; border: none; color: #aaa; padding: 7px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  .day.active { background: #3e82f7; color: #fff; }
+  .item { display: flex; gap: 6px; background: #222630; padding: 6px 8px; border-radius: 10px; align-items: center; }
+  .item input { background: transparent; border: none; color: #fff; outline: none; font-size: 14px; }
+  .btn { width: 100%; padding: 10px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; background: #3e82f7; color: #fff; }
+  #remScroll::-webkit-scrollbar { width: 4px; }
+  #remScroll::-webkit-scrollbar-track { background: transparent; }
+  #remScroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 4px; }
+</style>
+<style id="themeCss">
+  .phone, .widget, .item, .day, #dayInfo, #wkBar, #akey { transition: background 0.25s, color 0.25s; }
+  body.light .phone { background: #eef1f6 !important; color: #11141a !important; } body.light .panel { background: #e3e8f0 !important; }
+  body.light .widget, body.light .item, body.light #dayInfo, body.light #wkBar { background: #ffffff !important; color: #11141a !important; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  body.light .day { background: #e4e8f0 !important; color: #4a505c !important; }
+  body.light .day.active { background: #3e82f7 !important; color: #ffffff !important; }
+  body.light .item input { color: #11141a !important; }
+  body.light .item input[placeholder="Каб"] { background: #eef1f6 !important; color: #3e82f7 !important; font-weight: 700; }
+  body.light #akey { background: #ffffff !important; color: #11141a !important; border: 1px solid #d8dde6 !important; }
+  body.light #wM, body.light #wkLabel, body.light #pClock { color: #11141a !important; }
+  body.light #wS, body.light #wT { color: #5c6470 !important; }
+  #remScroll::-webkit-scrollbar { width: 4px; }
+  #remScroll::-webkit-scrollbar-track { background: transparent; }
+  #remScroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 4px; }
+</style>
+<style>
+  @media (max-width: 600px) {
+    body { padding: 0 !important; margin: 0 !important; align-items: stretch !important; justify-content: flex-start !important; background: #0f1115 !important; }
+    .phone { width: 100% !important; max-width: 100% !important; min-height: 100vh !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; padding: 12px !important; box-sizing: border-box !important; }
+  }
+</style>
+<title>Расписание</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" id="pwaManifest">
+<script>
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#181c24"/><rect x="86" y="106" width="340" height="310" rx="48" fill="#232936" stroke="#3b82f6" stroke-width="18"/><path d="M86 186h340" stroke="#3b82f6" stroke-width="18"/><circle cx="176" cy="106" r="18" fill="#60a5fa"/><circle cx="336" cy="106" r="18" fill="#60a5fa"/><text x="256" y="335" font-family="sans-serif" font-weight="900" font-size="135" fill="#ffffff" text-anchor="middle">12:30</text></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+  const manifest = {
+    name: "Расписание уроков",
+    short_name: "Расписание",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#0f1115",
+    theme_color: "#0f1115",
+    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+  };
+  document.getElementById('pwaManifest').href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+</script>
+</head>
+<body>
+  <div style="display:none !important;" class="bar">
+    <span>Время теста: <b id="tLbl">08:45</b></span>
+    <input type="range" id="rng" min="480" max="900" value="525" oninput="setT(this.value)">
+    <button onclick="setT(525)">1 урок</button>
+    <button onclick="setT(555)">Перемена</button>
+    <button onclick="setT(605)">Большая 20м</button>
+    <button onclick="setT(880)">Конец дня</button><button onclick="syncNow()" style="background:#34c759;color:#000;font-weight:700;">🕒 Реальное время ПК</button>
+  </div>
+  <div class="phone">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px;">
+    <span style="font-weight:800;font-size:15px;letter-spacing:-0.2px;">Расписание</span>
+    <div style="display:flex;align-items:center;gap:7px;">
+      <span onclick="openAiHelp()" title="Помощник ИИ" style="background:#1e2b45;color:#5b9bff;border:1px solid #2e436e;padding:4px 10px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800;">✨ ИИ</span>
+      <span onclick="openNote()" title="Заметка на день" style="position:relative;background:#222630;padding:4px 9px;border-radius:10px;cursor:pointer;font-size:13px;">📝<span id="noteDot" style="display:none;position:absolute;top:2px;right:2px;width:6px;height:6px;background:#34c759;border-radius:50%;"></span></span>
+      <span onclick="openSgo()" title="Сетевой Город" style="background:#1b3b2b;color:#4cd964;border:1px solid #2b5940;padding:4px 10px;border-radius:10px;cursor:pointer;font-weight:800;font-size:12px;">СГО</span>
+      <span onclick="openSettings()" title="Настройки и разделы" style="background:#222630;padding:4px 9px;border-radius:10px;cursor:pointer;font-size:13px;">⚙️</span>
+    </div>
+  </div>
+  <div class="widget" id="mainWidget" style="position:relative;overflow:hidden;"><button onclick="openWEdit()" title="Настроить виджет" style="position:absolute;top:10px;right:10px;z-index:5;background:rgba(128,128,128,0.22);border:none;color:inherit;width:26px;height:26px;border-radius:8px;cursor:pointer;font-size:12px;">✏️</button>
+      <div class="row1"><span class="badge" id="wB">1 УРОК</span><span id="wT">Осталось 25 мин</span></div>
+      <div class="title" id="wM">Физика</div>
+      <div class="sub"><span id="wS">Далее: Алгебра</span><span class="room" id="wR">каб. 332</span></div>
+    </div>
+    <div class="app">
+      <div id="wkBar" style="display:flex;align-items:center;justify-content:space-between;background:#1e232d;padding:6px 10px;border-radius:12px;"><button onclick="shiftWeek(-1)" style="background:#2a2f3a;color:#fff;border:none;padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:700;">◀</button><div style="text-align:center;"><div id="wkLabel" style="font-size:12px;font-weight:700;color:#fff;"></div><div onclick="resetWeek()" style="font-size:10px;color:#5b9bff;cursor:pointer;">Вернуться на текущую неделю</div></div><button onclick="shiftWeek(1)" style="background:#2a2f3a;color:#fff;border:none;padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:700;">▶</button></div><div class="days" id="days"></div><div style="display:flex;gap:6px;align-items:center;"><div id="dayInfo" style="flex:1;font-size:12px;color:#8ab4f8;background:#1e232d;padding:7px 10px;border-radius:10px;text-align:center;font-weight:600;"></div><button id="clearDayBtn" onclick="clearCurDay()" title="Очистить этот день" style="display:none;background:#2c1d22;color:#ff453a;border:none;padding:7px 9px;border-radius:10px;cursor:pointer;font-weight:700;font-size:12px;">🗑</button><button id="editModeBtn" onclick="toggleEditMode()" title="Редактировать уроки и время" style="background:#262b36;color:#fff;border:none;padding:7px 11px;border-radius:10px;cursor:pointer;font-weight:700;font-size:12px;">✏️</button></div>
+      <div id="list" style="display:flex;flex-direction:column;gap:5px;"></div>
+      <button class="btn" onclick="copyWeek()">📋 Перенести с прошлой недели</button><div style="display:flex;gap:6px;margin-top:4px;"><input type="file" id="fin" accept="image/*" style="display:none" onchange="scanPic(event)"><input id="akey" type="password" oninput="localStorage.setItem('pk',this.value)" placeholder="Ключ Pollinations" style="flex:1;background:#222630;border:none;color:#fff;padding:9px;border-radius:10px;font-size:12px;"><button onclick="document.getElementById('fin').click()" style="background:#8a5cf6;color:#fff;border:none;padding:9px 12px;border-radius:10px;font-weight:700;cursor:pointer;font-size:12px;">📷 Фото ИИ</button></div><div id="aimsg" style="font-size:11px;color:#4cd964;text-align:center;"></div>
+    </div>
+  <div style="width:120px;height:4px;background:#444;border-radius:4px;margin:6px auto 0;"></div></div><script>
+const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MONTHS = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const BRK = [10,20,20,20,10,5,5];
+let day = 0, realDay = 0, min = 525, bells = [], isLive = true, weekOffset = 0;
+
+function getMonday(offset=0){
+  const d = new Date();
+  const diff = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - diff + offset * 7);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function getWeekKey(offset=0){
+  const m = getMonday(offset);
+  return `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
+}
+function getWeekNum(d){
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1)/7);
+}
+function emptyWeek(){ return Array(7).fill().map(()=>Array(7).fill().map(()=>({s:'',r:''}))); }
+
+let allWeeks = JSON.parse(localStorage.getItem('s25_weeks')) || {};
+let dayDurs = JSON.parse(localStorage.getItem('s25_durs')) || {};
+let dayNotes = JSON.parse(localStorage.getItem('s25_notes')) || {};
+const oldSingle = JSON.parse(localStorage.getItem('s25'));
+if(oldSingle && !allWeeks[getWeekKey(0)]){ allWeeks[getWeekKey(0)] = oldSingle; }
+let db = allWeeks[getWeekKey(0)] || emptyWeek();
+
+let isEditMode = false, editLessonIdx = 0;
+
+function getLessonDurs(wkKey, dIdx){
+  const val = dayDurs[`${wkKey}_${dIdx}`];
+  if(Array.isArray(val)) return val;
+  if(typeof val === 'number') return Array(7).fill(val);
+  return Array(7).fill(40);
+}
+
+function getBells(wkKey, dIdx){
+  const durs = getLessonDurs(wkKey, dIdx);
+  let arr = [], c = 510;
+  for(let i=0;i<7;i++){
+    const d = durs[i] || 40;
+    arr.push({a:c, b:c+d, dur:d});
+    c += d + BRK[i];
+  }
+  return arr;
+}
+
+function clearCurDay(){
+  if(confirm('Очистить все уроки на ' + DAYS[day] + '?')){
+    db[day] = Array(7).fill().map(()=>({s:'',r:''}));
+    save(); draw();
+  }
+}
+function toggleEditMode(){
+  isEditMode = !isEditMode;
+  draw();
+}
+
+function openDurModal(idx){
+  editLessonIdx = idx;
+  const durs = getLessonDurs(getWeekKey(weekOffset), day);
+  document.getElementById('durModalTitle').textContent = `⏱ Длительность ${idx+1}-го урока`;
+  document.getElementById('durInput').value = durs[idx] || 40;
+  document.getElementById('durAllChk').checked = false;
+  document.getElementById('durModal').style.display = 'flex';
+}
+
+function applyLessonDur(){
+  const mins = Math.max(5, Math.min(90, parseInt(document.getElementById('durInput').value) || 40));
+  const applyAll = document.getElementById('durAllChk').checked;
+  const k = `${getWeekKey(weekOffset)}_${day}`;
+  let durs = [...getLessonDurs(getWeekKey(weekOffset), day)];
+  if(applyAll) durs = Array(7).fill(mins);
+  else durs[editLessonIdx] = mins;
+  dayDurs[k] = durs;
+  localStorage.setItem('s25_durs', JSON.stringify(dayDurs));
+  document.getElementById('durModal').style.display = 'none';
+  draw();
+}
+
+const fmt = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+function shiftWeek(step){
+  weekOffset += step;
+  const k = getWeekKey(weekOffset);
+  if(!allWeeks[k]) allWeeks[k] = emptyWeek();
+  db = allWeeks[k];
+  draw();
+}
+function resetWeek(){ weekOffset = 0; shiftWeek(0); }
+
+function draw() {
+  const wkKey = getWeekKey(weekOffset);
+  const mon = getMonday(weekOffset);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const wn = getWeekNum(mon);
+  const tag = weekOffset === 0 ? ' • Текущая' : (weekOffset === -1 ? ' • Прошлая' : (weekOffset === 1 ? ' • Следующая' : ''));
+  document.getElementById('wkLabel').textContent = `Нед. ${wn} (${mon.getDate()} ${MONTHS[mon.getMonth()]} – ${sun.getDate()} ${MONTHS[sun.getMonth()]})${tag}`;
+
+  const cBtn = document.getElementById('clearDayBtn'); if(cBtn) cBtn.style.display = isEditMode ? 'block' : 'none'; const eBtn = document.getElementById('editModeBtn');
+  if(eBtn){
+    eBtn.textContent = isEditMode ? '✓' : '✏️';
+    eBtn.style.background = isEditMode ? '#34c759' : '#262b36';
+    eBtn.style.color = isEditMode ? '#000' : '#fff';
+  }
+
+  document.getElementById('days').innerHTML = DAYS.map((n,i)=>`<button class="day ${i===day?'active':''}" onclick="day=${i};draw()">${n}</button>`).join('');
+  const dayBells = getBells(wkKey, day);
+
+  document.getElementById('list').innerHTML = db[day].map((x,i)=>{
+    const b = dayBells[i];
+    const timeTag = isEditMode
+      ? `<button onclick="openDurModal(${i})" style="background:rgba(91,155,255,0.2);color:#5b9bff;border:none;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">⏱ ${b.dur}м</button>`
+      : `<span style="font-size:10px;color:#8e8e93;white-space:nowrap;">${fmt(b.a)}</span>`;
+    const ro = isEditMode ? '' : 'readonly style="pointer-events:none;"';
+    const subStyle = isEditMode ? 'flex:1;min-width:0;' : 'flex:1;min-width:0;pointer-events:none;';
+    const cabStyle = isEditMode
+      ? 'width:68px;text-align:center;background:#14171d;border-radius:6px;font-size:11px;padding:4px 2px;'
+      : 'width:68px;text-align:center;background:#14171d;border-radius:6px;font-size:11px;padding:4px 2px;pointer-events:none;';
+    return `<div class="item" style="gap:5px;">
+      <span>${i+1}</span>
+      ${timeTag}
+      <input style="${subStyle}" ${isEditMode?'':'readonly'} placeholder="${isEditMode?'Предмет':'—'}" value="${x.s}" oninput="db[${day}][${i}].s=this.value;save()">
+      <input style="${cabStyle}" ${isEditMode?'':'readonly'} placeholder="Каб." value="${x.r}" oninput="db[${day}][${i}].r=this.value;save()">
+    </div>`;
+  }).join('');
+
+  const nd = document.getElementById('noteDot');
+  if(nd) nd.style.display = (dayNotes[`${wkKey}_${day}`] || '').trim() ? 'block' : 'none';
+
+  const FULL_PREP = ['В понедельник','Во вторник','В среду','В четверг','В пятницу','В субботу','В воскресенье'];
+  const viewLs = db[day].map((x,i)=>({...x,i,b:dayBells[i]})).filter(x=>x.s.trim());
+  const inf = document.getElementById('dayInfo');
+  if(inf){
+    if(!viewLs.length){ inf.textContent = FULL_PREP[day] + ': уроков нет 🎉'; }
+    else {
+      const first = viewLs[0], last = viewLs[viewLs.length-1];
+      const startNote = first.i > 0 ? `Ко ${first.i+1}-му (${fmt(first.b.a)}, ${first.s})` : `С 1-го (${fmt(first.b.a)}, ${first.s})`;
+      inf.textContent = `${FULL_PREP[day]}: ${viewLs.length} ур. • ${startNote} • До ${fmt(last.b.b)}`;
+    }
+  }
+  upd();
+  if(typeof applyAppearance === 'function') applyAppearance();
+}
+function save(){
+  allWeeks[getWeekKey(weekOffset)] = db;
+  localStorage.setItem('s25_weeks', JSON.stringify(allWeeks));
+  upd();
+}
+
+function copyWeek(){
+  const prevKey = getWeekKey(weekOffset - 1);
+  if(!allWeeks[prevKey] || !allWeeks[prevKey].flat().some(x=>x.s.trim())){
+    alert('На предыдущей неделе пока нет заполненных уроков!');
+    return;
+  }
+  db = JSON.parse(JSON.stringify(allWeeks[prevKey]));
+  save(); draw();
+  alert('Расписание скопировано с предыдущей недели!');
+}
+function setT(v){
+  isLive = false; min = +v;
+  document.getElementById('rng').value = min;
+  document.getElementById('tLbl').textContent = fmt(min);
+  const pc = document.getElementById('pClock'); if(pc) pc.textContent = fmt(min);
+  upd();
+  applyAppearance();
+}
+
+function syncNow(){
+  isLive = true;
+  const now = new Date();
+  day = (now.getDay() + 6) % 7; realDay = day;
+  min = now.getHours() * 60 + now.getMinutes();
+  document.getElementById('rng').value = Math.min(900, Math.max(480, min));
+  document.getElementById('tLbl').textContent = fmt(min) + ' (Живое)';
+  const pc = document.getElementById('pClock'); if(pc) pc.textContent = fmt(min);
+  weekOffset = 0;
+  const k = getWeekKey(0);
+  if(!allWeeks[k]) allWeeks[k] = emptyWeek();
+  db = allWeeks[k];
+  draw();
+}
+
+let aiTaskB64 = '';
+function clearAiPic(){ aiTaskB64 = ''; document.getElementById('aiPicPreview').style.display = 'none'; }
+function handleAiPic(e){
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f);
+  img.onload = () => {
+    const c = document.createElement('canvas'), sc = Math.min(1, 1200 / Math.max(img.width, img.height));
+    c.width = img.width * sc; c.height = img.height * sc;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    aiTaskB64 = c.toDataURL('image/jpeg', 0.85);
+    document.getElementById('aiPicPreview').style.display = 'flex';
+  };
+  e.target.value = '';
+}
+let recog = null, isRec = false;
+const EXC_DB = (() => {
+  const build50 = (base, a, b) => {
+    const res = [...base];
+    for(let i=0; i<a.length && res.length<50; i++)
+      for(let j=0; j<b.length && res.length<50; j++)
+        res.push(a[i] + ' ' + b[j]);
+    return res.slice(0, 50);
+  };
+  return {
+    late: build50([
+      'Помогал пожилой соседке донести тяжёлые пакеты до лифта.',
+      'В подъезде заклинило магнитный замок, ждали мастера.',
+      'Маршрутка попала в глухую пробку из-за аварии на перекрёстке.',
+      'Младший брат/сестра спрятал ключи, искали всей семьёй.',
+      'Утром внезапно отключили электричество, и будильник на розетке не сработал.',
+      'Собака выбежала в подъезд, пришлось ловить и возвращать домой.',
+      'На переходе долго пропускали колонну спецтехники.',
+      'Прорвало трубу в ванной, помогал перекрывать воду до приезда сантехника.',
+      'Поскользнулся у подъезда, пришлось вернуться переодеть штаны.',
+      'Очередь в школьный гардероб растянулась до входа, не мог сдать куртку.'
+    ], [
+      'Вышел вовремя, но', 'Буквально перед выходом', 'По дороге в школу', 'На остановке', 'В нашем дворе', 'Из-за погоды', 'Утром дома', 'На светофоре'
+    ], [
+      'транспорт встал на 15 минут без движения.', 'пришлось возвращаться за пропуском.', 'пропускал скорую помощь во дворе.', 'заклинило молнию на рюкзаке, чинил.', 'помогал маме с тяжёлыми сумками.', 'ждал пока откроют запасной вход в школу.'
+    ]),
+    hw: build50([
+      'В Сетевом Городе вчера вечером висела ошибка сервера, задание не открывалось.',
+      'Сделал задание в черновике, а чистовик по ошибке оставил на письменном столе.',
+      'Вчера весь вечер сидели без света в доме из-за аварии на линии.',
+      'Перепутал страницы и выполнил соседнее упражнение на ту же тему.',
+      'Кот пролил воду прямо на открытую тетрадь перед сном, пришлось переписывать.',
+      'Отключали интернет на районе, не смог посмотреть электронный учебник.',
+      'Записал не тот параграф в дневник, выучил следующую тему.',
+      'Вчера допоздна был на соревнованиях / у врача, не успел доделать последний номер.',
+      'Сделал в другой тетради, так как основную вы ещё не раздали после проверки.',
+      'Решил все примеры, но файл с фото решения не прикрепился из-за сбоя связи.'
+    ], [
+      'Вчера вечером', 'Перед самым сном', 'Когда сел за уроки,', 'После тренировки', 'Из-за сбоя дневника', 'По невнимательности', 'В спешке утром', 'Пока делал проект'
+    ], [
+      'задание в электронном дневнике так и не прогрузилось.', 'перепутал номер варианта с соседним.', 'сделал упражнение устно, думал письменное не задавали.', 'оставил тетрадь с готовым ДЗ на столе.', 'дорешал только половину, на сложной задаче застрял.', 'выполнил задание по старому изданию учебника.'
+    ]),
+    skip: build50([
+      'Утром резко поднялась температура и закружилась голова, родители оставили дома отлежаться.',
+      'Был записан на плановый приём к стоматологу / врачу, талон был только на утреннее время.',
+      'Ездил на районные соревнования / олимпиаду защищать честь школы.',
+      'Дома прорвало кран, ждали аварийную службу, нельзя было оставить квартиру.',
+      'Сильно разболелся зуб ночью, утром срочно поехали в поликлинику.',
+      'Родители уехали по срочным делам, нужно было посидеть с младшим ребёнком.',
+      'Отравился вечером, утром весь день пил воду и восстанавливался.',
+      'Ходили в военкомат / паспортный стол оформлять документы по записи.',
+      'Сильная аллергия / давление с утра, медсестра порекомендовала побыть дома.',
+      'Попал под сильный дождь по дороге, промок насквозь и пошёл домой сушиться.'
+    ], [
+      'С самого утра', 'По семейным обстоятельствам', 'По согласованию с родителями', 'Из-за плохого самочувствия', 'По записи к врачу', 'Из-за срочной поездки', 'После вчерашней нагрузки', 'По уважительной причине'
+    ], [
+      'пришлось остаться дома под присмотром.', 'не смог прийти к началу занятий.', 'был в поликлинике на обследовании.', 'решали срочный вопрос с документами.', 'восстанавливался после высокой температуры.', 'ездил на медицинский осмотр.'
+    ]),
+    item: build50([
+      'Перекладывал учебники из другого рюкзака и забыл переложить пенал/тетрадь.',
+      'Сменку оставил сушиться у батареи в прихожей и выбежал без неё.',
+      'Спортивную форму вчера постирали, к утру она ещё не успела высохнуть.',
+      'Младший брат взял мой циркуль/линейку для своего рисунка и не положил обратно.',
+      'Тетрадь осталась у одноклассника, которому давал списать расписание.',
+      'Утром торопился на автобус и схватил со стола не ту рабочую тетрадь.',
+      'Ручка внезапно потекла прямо перед уроком, пришлось выбросить.',
+      'Выложил атлас/контурные карты, чтобы не помять, и забыл убрать в портфель.',
+      'Порвался пакет со сменкой по дороге, пришлось оставить её в раздевалке.',
+      'Думал, что этот урок сегодня заменят, поэтому не взял учебник.'
+    ], [
+      'Утром в спешке', 'Когда собирал портфель с вечера,', 'После стирки', 'Из-за перекладывания вещей', 'По рассеянности', 'Когда менял сумку', 'Перед самым выходом', 'В суматохе утром'
+    ], [
+      'оставил нужную тетрадь прямо на столе.', 'забыл пакет со сменкой в коридоре.', 'не заметил, что пенал остался дома.', 'взял учебник за другую часть курса.', 'забыл форму на сушилке.', 'оставил чертежные принадлежности дома.'
+    ])
+  };
+})();
+
+let curExcCat = 'late';
+const DEFAULT_HOLS = [
+  { name: 'Осенние (1 модуль)', s: '2026-10-05', e: '2026-10-11' },
+  { name: 'Осенние (2 модуль)', s: '2026-11-16', e: '2026-11-22' },
+  { name: 'Зимние (Новогодние)', s: '2026-12-31', e: '2027-01-10' },
+  { name: 'Февральские (2 триместр)', s: '2027-02-22', e: '2027-02-28' },
+  { name: 'Весенние (3 триместр)', s: '2027-04-05', e: '2027-04-11' },
+  { name: 'Летние каникулы', s: '2027-05-26', e: '2027-08-31' }
+];
+let holListData = JSON.parse(localStorage.getItem('s25_hols')) || DEFAULT_HOLS;
+let isHolEdit = false;
+
+function openHolidays(){ isHolEdit = false; renderHolidays(); document.getElementById('holModal').style.display = 'flex'; }
+function toggleHolEdit(){ isHolEdit = !isHolEdit; renderHolidays(); }
+function updHolDate(idx, field, val){
+  holListData[idx][field] = val;
+  localStorage.setItem('s25_hols', JSON.stringify(holListData));
+  renderHolidays();
+}
+
+function renderHolidays(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const hero = document.getElementById('holHero');
+  const eb = document.getElementById('holEditBtn');
+  if(eb) eb.textContent = isHolEdit ? '✓ Готово' : '✏️ Даты';
+
+  let activeHol = null, nextHol = null, daysLeft = 0;
+  for(const h of holListData){
+    const ds = new Date(h.s + 'T00:00:00'), de = new Date(h.e + 'T23:59:59');
+    if(now >= ds && now <= de){ activeHol = h; break; }
+    if(ds > now && !nextHol){
+      nextHol = h;
+      daysLeft = Math.ceil((ds - now) / 86400000);
+    }
+  }
+
+  if(activeHol){
+    const leftRest = Math.max(1, Math.ceil((new Date(activeHol.e + 'T23:59:59') - now) / 86400000));
+    hero.innerHTML = `<div style="font-size:11px;color:#4cd964;font-weight:800;">СЕЙЧАС ИДУТ КАНИКУЛЫ! 🎉</div>
+      <div style="font-size:20px;font-weight:800;margin:4px 0;">${activeHol.name}</div>
+      <div style="font-size:12px;color:#b8e6cf;">Осталось отдыхать: <b>${leftRest} дн.</b></div>`;
+  } else if(nextHol){
+    const weeksLeft = Math.floor(daysLeft / 7);
+    const remDays = daysLeft % 7;
+    const wStr = weeksLeft > 0 ? ` (${weeksLeft} нед. ${remDays} дн.)` : '';
+    const dObj = new Date(nextHol.s + 'T00:00:00');
+    hero.innerHTML = `<div style="font-size:11px;color:#8e8e93;font-weight:700;">ДО БЛИЖАЙШИХ КАНИКУЛ:</div>
+      <div style="font-size:30px;font-weight:900;color:#34c759;margin:2px 0;">${daysLeft} дн.</div>
+      <div style="font-size:13px;font-weight:700;">${nextHol.name}${wStr}</div>
+      <div style="font-size:11px;color:#8e8e93;margin-top:3px;">Начало: ${dObj.getDate()} ${MONTHS[dObj.getMonth()]} ${dObj.getFullYear()}</div>`;
+  } else {
+    hero.innerHTML = `<div style="font-size:14px;font-weight:700;">Учебный год завершён!</div>`;
+  }
+
+  document.getElementById('holList').innerHTML = holListData.map((h, i) => {
+    const ds = new Date(h.s + 'T00:00:00'), de = new Date(h.e + 'T00:00:00');
+    const isPast = de < now;
+    const isNext = nextHol && nextHol.name === h.name;
+    if(isHolEdit){
+      return `<div style="background:#14171d;padding:8px;border-radius:11px;display:flex;flex-direction:column;gap:5px;font-size:11px;">
+        <b>${h.name}</b>
+        <div style="display:flex;gap:6px;">
+          <input type="date" value="${h.s}" onchange="updHolDate(${i},'s',this.value)" style="flex:1;background:#222630;color:#fff;border:none;border-radius:7px;padding:4px;font-size:11px;">
+          <input type="date" value="${h.e}" onchange="updHolDate(${i},'e',this.value)" style="flex:1;background:#222630;color:#fff;border:none;border-radius:7px;padding:4px;font-size:11px;">
+        </div>
+      </div>`;
+    }
+    return `<div style="background:#14171d;border:1px solid ${isNext?'#34c759':'#262b36'};opacity:${isPast?'0.45':'1'};padding:8px 11px;border-radius:11px;display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+      <div><div style="font-weight:700;">${h.name}</div><div style="font-size:10px;color:#8e8e93;">${ds.getDate()} ${MONTHS[ds.getMonth()]} – ${de.getDate()} ${MONTHS[de.getMonth()]}</div></div>
+      <span style="font-size:11px;font-weight:700;color:${isPast?'#666':(isNext?'#34c759':'#8ab4f8')};">${isPast?'Прошли':(isNext?'Скоро':'Ждём')}</span>
+    </div>`;
+  }).join('');
+}
+
+async function askAiHolidays(){
+  const k = document.getElementById('akey').value.trim();
+  const msg = document.getElementById('holAiMsg');
+  msg.style.display = 'block';
+  if(!k){ msg.textContent = 'Вставь ключ Pollinations на главном экране!'; return; }
+  msg.textContent = 'Сверяю актуальный график триместров РФ...';
+  try{
+    const url = "https://gen." + "pollinations.ai/v1/chat/completions";
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + k },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [{ role: "user", content: "Напиши кратко рекомендуемые даты школьных каникул по триместрам (модульная система 5+1) в России на 2026-2027 учебный год списком в 5-6 строчек без лишних слов." }]
+      })
+    });
+    const j = await res.json();
+    msg.textContent = j.choices[0].message.content.replace(/\*\*/g,'').trim();
+  }catch(e){ msg.textContent = 'Ошибка: ' + e.message; }
+}
+function openExcuses(){ renderExc('late'); document.getElementById('excModal').style.display = 'flex'; }
+function renderExc(cat){
+  curExcCat = cat;
+  ['late','hw','skip','item'].forEach(c => {
+    const b = document.getElementById('ex_' + c);
+    if(b) b.style.background = (c === cat) ? '#9333ea' : '#262b36';
+  });
+  const list = document.getElementById('excList');
+  list.innerHTML = EXC_DB[cat].map((txt, i) => `
+    <div onclick="navigator.clipboard?.writeText(this.dataset.t);this.style.borderColor='#34c759';setTimeout(()=>this.style.borderColor='#2c3240',600)" data-t="${txt.replace(/"/g,'&quot;')}" style="background:#14171d;border:1px solid #2c3240;border-radius:11px;padding:9px 10px;font-size:12px;line-height:1.35;cursor:pointer;transition:0.2s;">
+      <b style="color:#c084fc;">${i+1}.</b> ${txt}
+    </div>`).join('');
+  list.scrollTop = 0;
+}
+function rndExc(){
+  const arr = EXC_DB[curExcCat];
+  const idx = Math.floor(Math.random() * arr.length);
+  const list = document.getElementById('excList');
+  const el = list.children[idx];
+  if(el){
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.style.borderColor = '#c084fc';
+    el.style.background = '#261c36';
+    setTimeout(() => { el.style.background = '#14171d'; }, 1500);
+  }
+}
+function openAiHelp(){
+  document.getElementById('aiHelpModal').style.display = 'flex';
+}
+function stopVoice(){
+  if(recog && isRec){ try{ recog.stop(); }catch(e){} }
+  isRec = false;
+  const mb = document.getElementById('micBtn');
+  if(mb){ mb.style.background = 'linear-gradient(135deg,#3e82f7,#2563eb)'; mb.innerHTML = '<span>🎤 Нажать и продиктовать вопрос</span>'; }
+}
+function toggleVoice(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('Голосовой ввод поддерживается в Chrome / Edge и в Android-приложении!'); return; }
+  if(isRec){ stopVoice(); return; }
+  recog = new SR();
+  recog.lang = 'ru-RU';
+  recog.interimResults = true;
+  isRec = true;
+  const mb = document.getElementById('micBtn');
+  mb.style.background = '#ff453a';
+  mb.innerHTML = '<span>⏹ Слушаю... (нажми чтобы отправить)</span>';
+  let finalTxt = '';
+  recog.onresult = ev => {
+    let interim = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      if(ev.results[i].isFinal) finalTxt += ev.results[i][0].transcript;
+      else interim += ev.results[i][0].transcript;
+    }
+    document.getElementById('aiQInput').value = (finalTxt + interim).trim();
+  };
+  recog.onend = () => {
+    stopVoice();
+    if(document.getElementById('aiQInput').value.trim()) askAiNow();
+  };
+  recog.onerror = () => stopVoice();
+  recog.start();
+}
+
+async function askAiNow(){
+  const q = document.getElementById('aiQInput').value.trim();
+  const k = document.getElementById('akey').value.trim();
+  const ans = document.getElementById('aiAnsBox');
+  const echo = document.getElementById('aiQEcho');
+  if(!q && !aiTaskB64) return;
+  if(!k){ ans.textContent = 'Сначала вставь ключ Pollinations внизу главного экрана!'; return; }
+  echo.textContent = (aiTaskB64 ? "[📷 Фото] " : "") + (q || "Реши задание с фото");
+  ans.textContent = 'Думаю...';
+  try{
+    const url = "https://gen." + "pollinations.ai/v1/chat/completions";
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + k },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          { role: "system", content: "Ты быстрый школьный помощник для ученика 7 класса. Отвечай максимально кратко, чётко и по делу (сразу ответ, перевод или решение в 2-3 строчки без лишней воды)." },
+          { role: "user", content: aiTaskB64 ? [{ type: "text", text: q || "Реши это школьное задание с фото кратко и понятно, напиши правильный ответ." }, { type: "image_url", image_url: { url: aiTaskB64, detail: "high" } }] : q }
+        ]
+      })
+    });
+    const j = await res.json();
+    if(!j.choices) throw new Error('Нет ответа от модели');
+    let cleanAns = j.choices[0].message.content.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g,"$1/$2").replace(/\\cdot|\\times/g,"×").replace(/\\div/g,"÷").replace(/\\\(|\\\)|\\\[|\\\]|\*\*/g,"").trim(); ans.textContent = cleanAns; clearAiPic();
+  }catch(err){
+    ans.textContent = 'Ошибка: ' + err.message;
+  }
+}
+function openNote(){
+  const k = `${getWeekKey(weekOffset)}_${day}`;
+  document.getElementById('noteTitle').textContent = `📝 Заметка (${DAYS[day]})`;
+  document.getElementById('noteArea').value = dayNotes[k] || '';
+  document.getElementById('noteModal').style.display = 'flex';
+}
+function saveNote(){
+  const k = `${getWeekKey(weekOffset)}_${day}`;
+  const val = document.getElementById('noteArea').value;
+  if(val.trim()) dayNotes[k] = val; else delete dayNotes[k];
+  localStorage.setItem('s25_notes', JSON.stringify(dayNotes));
+  document.getElementById('noteModal').style.display = 'none';
+  draw();
+}
+function exportData(){
+  const payload = { weeks: allWeeks, durs: dayDurs, notes: dayNotes, cls: localStorage.getItem('s25_cls')||'7А', wcfg: wCfg, theme: appTheme };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'raspisanie_backup.json'; a.click();
+}
+function importData(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const p = JSON.parse(r.result);
+      if(p.weeks){ allWeeks = p.weeks; localStorage.setItem('s25_weeks', JSON.stringify(allWeeks)); }
+      if(p.durs){ dayDurs = p.durs; localStorage.setItem('s25_durs', JSON.stringify(dayDurs)); }
+      if(p.notes){ dayNotes = p.notes; localStorage.setItem('s25_notes', JSON.stringify(dayNotes)); }
+      if(p.cls){ localStorage.setItem('s25_cls', p.cls); const b=document.getElementById('clsBadge'); if(b) b.textContent=p.cls; }
+      if(p.wcfg){ wCfg = p.wcfg; localStorage.setItem('s25_wcfg', JSON.stringify(wCfg)); }
+      if(p.theme){ setTheme(p.theme); }
+      db = allWeeks[getWeekKey(weekOffset)] || emptyWeek();
+      draw(); alert('Резервная копия успешно загружена!');
+    }catch(err){ alert('Ошибка чтения файла копии!'); }
+  };
+  r.readAsText(f); e.target.value = '';
+}
+
+function upd(){
+  const wk0 = getWeekKey(0);
+  const todayDb = allWeeks[wk0] || db;
+  const todayBells = getBells(wk0, realDay);
+  const ls = (todayDb[realDay]||[]).map((x,i)=>({...x,i,b:todayBells[i]})).filter(x=>x.s.trim());
+  const box = document.getElementById('mainWidget');
+  styleWidgetBox(box);
+  let badge='', timeTxt='', mainTxt='', subTxt='', roomTxt='', roomVis=false, dayPct=0, showRem=false;
+  if(!ls.length){ badge='СВОБОДНО'; mainTxt='Сегодня уроков нет'; subTxt='Выходной, можно отдыхать 🎉'; dayPct=0; showRem=true; }
+  else {
+    const startDay = ls[0].b.a, endDay = ls[ls.length-1].b.b;
+    if(min <= startDay) dayPct = 0;
+    else if(min >= endDay) dayPct = 100;
+    else dayPct = Math.round(((min - startDay) / (endDay - startDay)) * 100);
+
+    if(min>=endDay){ badge='КОНЕЦ ДНЯ'; mainTxt='Все уроки закончились'; subTxt='Отличная работа!'; showRem=true; }
+    else if(min<startDay){ showRem=true; badge='СКОРО'; timeTxt=`Через ${startDay-min} мин`; mainTxt=ls[0].s; subTxt=`Начало в ${fmt(startDay)}`; roomVis=!!ls[0].r; roomTxt='каб. '+ls[0].r; }
+    else {
+      const cur = ls.find(x=>min>=x.b.a && min<x.b.b);
+      if(cur){ const nx=ls.find(x=>x.i>cur.i); badge=`${cur.i+1} УРОК`; timeTxt=`До конца: ${cur.b.b-min} мин`; mainTxt=cur.s; subTxt=nx?`Далее: ${nx.s}`:'Последний урок'; roomVis=!!cur.r; roomTxt='каб. '+cur.r; }
+      else { const nx = ls.find(x=>x.b.a>min); badge='ПЕРЕМЕНА'; timeTxt=`Через ${nx.b.a-min} мин урок`; mainTxt=nx.s; subTxt=`Начало в ${fmt(nx.b.a)}`; roomVis=!!nx.r; roomTxt='каб. '+nx.r; }
+    }
+  }
+  const progBar = ls.length ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(128,128,128,0.18);">
+    <div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.75;margin-bottom:3px;"><span>Учебный день</span><b>${dayPct}%</b></div>
+    <div style="height:4px;background:rgba(128,128,128,0.25);border-radius:4px;overflow:hidden;"><div style="width:${dayPct}%;height:100%;background:${wCfg.acc};transition:width 0.3s;"></div></div>
+  </div>` : '';
+  const editBtn = `<button onclick="openWEdit()" title="Настроить виджет" style="position:absolute;top:10px;right:10px;z-index:5;background:rgba(128,128,128,0.22);border:none;color:inherit;width:26px;height:26px;border-radius:8px;cursor:pointer;font-size:12px;">✏️</button>`;
+  if(box) box.innerHTML = editBtn + buildWidgetInner(badge, timeTxt, mainTxt, subTxt, roomTxt, roomVis) + getRemBlock(showRem) + progBar;
+}
+let curImg=null, sel={x:0,y:0,w:0,h:0,drag:false}, cScale=1;
+function scanPic(e){
+  const f=e.target.files[0], k=document.getElementById("akey").value.trim(), m=document.getElementById("aimsg");
+  if(!f||!k){m.textContent="Вставь ключ!";return;}
+  curImg=new Image(); curImg.src=URL.createObjectURL(f);
+  curImg.onload=()=>{
+    const cvs=document.getElementById("cropCvs"), box=document.getElementById("cropBox");
+    cScale=Math.min(1, 900/curImg.width, 600/curImg.height);
+    cvs.width=curImg.width*cScale; cvs.height=curImg.height*cScale;
+    sel={x:0,y:0,w:cvs.width,h:cvs.height,drag:false};
+    drawCrop(); document.getElementById("cropDays").innerHTML=DAYS.map((n,i)=>`<button onclick="day=${i};draw();document.querySelectorAll('#cropDays button').forEach((b,j)=>b.style.background=j===${i}?'#3e82f7':'#2c3240')" style="background:${i===day?'#3e82f7':'#2c3240'};color:#fff;border:none;padding:6px 11px;border-radius:10px;font-weight:700;cursor:pointer;">${n}</button>`).join(""); box.style.display="flex";
+    const pos=ev=>{const r=cvs.getBoundingClientRect(), t=ev.touches?ev.touches[0]:ev; return {x:t.clientX-r.left,y:t.clientY-r.top};};
+    cvs.onpointerdown=ev=>{const p=pos(ev); sel={x:p.x,y:p.y,w:0,h:0,drag:true};};
+    cvs.onpointermove=ev=>{if(!sel.drag)return; const p=pos(ev); sel.w=p.x-sel.x; sel.h=p.y-sel.y; drawCrop();};
+    cvs.onpointerup=()=>{sel.drag=false;};
+  };
+  e.target.value="";
+}
+function drawCrop(){
+  const cvs=document.getElementById("cropCvs"), ctx=cvs.getContext("2d");
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  ctx.drawImage(curImg,0,0,cvs.width,cvs.height);
+  ctx.fillStyle="rgba(0,0,0,0.45)"; ctx.fillRect(0,0,cvs.width,cvs.height);
+  const rx=sel.w<0?sel.x+sel.w:sel.x, ry=sel.h<0?sel.y+sel.h:sel.y, rw=Math.abs(sel.w), rh=Math.abs(sel.h);
+  if(rw>5 && rh>5){
+    ctx.drawImage(curImg, rx/cScale, ry/cScale, rw/cScale, rh/cScale, rx, ry, rw, rh);
+    ctx.strokeStyle="#5b9bff"; ctx.lineWidth=2; ctx.strokeRect(rx,ry,rw,rh);
+  }
+}
+async function sendCropped(useSel){
+  document.getElementById("cropBox").style.display="none";
+  const k=document.getElementById("akey").value.trim(), m=document.getElementById("aimsg");
+  const cls=(localStorage.getItem("s25_cls")||"7А").trim();
+  m.textContent="Распознаю столбец "+cls+"...";
+  const c=document.createElement("canvas");
+  let sx=0,sy=0,sw=curImg.width,sh=curImg.height;
+  if(useSel && Math.abs(sel.w)>15 && Math.abs(sel.h)>15){
+    sx=(sel.w<0?sel.x+sel.w:sel.x)/cScale; sy=(sel.h<0?sel.y+sel.h:sel.y)/cScale;
+    sw=Math.abs(sel.w)/cScale; sh=Math.abs(sel.h)/cScale;
+  }
+  const sc=Math.min(2, 1400/Math.max(sw,sh));
+  c.width=sw*sc; c.height=sh*sc;
+  const ctx=c.getContext("2d"); ctx.filter="contrast(145%)";
+  ctx.drawImage(curImg,sx,sy,sw,sh,0,0,c.width,c.height);
+  const b64=c.toDataURL("image/jpeg",0.9);
+  const prompt='На картинке фрагмент школьного расписания. 1) Если виден день недели (ПОНЕДЕЛЬНИК..СУББОТА), запиши его в day. Если дня нет, но видна дата (например 30 ноября), запиши её в date как 2026-11-30. 2) Если классов несколько, бери ТОЛЬКО столбец '+cls+'. 3) Выпиши ВСЕ уроки сверху вниз (с 1-го по 7-й), обязательно включая классный час (Кл.час РМГ) и любые внеурочные занятия на 1-м уроке! Одна клетка сетки = строго 1 урок! Если в клетке указана фамилия учителя (например Троилина Е.В.), добавь её в скобках к названию предмета (например Физ-ра (Троилина Е.В.)), а в поле r пиши ПОЛНЫЙ номер кабинета с дефисом (например 2-44, 3-32, 3-60), а не только последние две цифры (если кабинета нет — оставляй r пустым ""). Если клетка пустая — пиши пустые строки. Не придумывай уроки! Верни ТОЛЬКО JSON: {'+"+'day'+"+':'+"+"+','+"+'date'+"+':'+"+"+','+"+'lessons'+"+':[{'+"+'s'+"+':'+"+'Предмет'+"+','+"+'r'+"+':'+"+'Кабинет'+"+'}]}';
+  try{
+    const url="https://gen."+"pollinations.ai/v1/chat/completions";
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify({model:"openai",temperature:0,messages:[{role:"user",content:[{type:"text",text:prompt},{type:"image_url",image_url:{url:b64,detail:"high"}}]}]})});
+    const j=await res.json();
+    if(!j.choices) throw new Error(JSON.stringify(j).slice(0,60));
+    const raw=j.choices[0].message.content;
+    const mJson=raw.match(/\{[\s\S]*\}/);
+    if(!mJson) throw new Error("Не JSON");
+    const p=JSON.parse(mJson[0].replace(/,\s*([\]\}])/g,"$1").replace(/«|»/g,""));
+    let dStr=(p.day||"").toLowerCase(); let targetDay=day; if(!dStr && p.date){ const dt=new Date(p.date); if(!isNaN(dt)) targetDay=(dt.getDay()+6)%7; }
+    if(dStr.includes("понед")||dStr==="пн") targetDay=0;
+    else if(dStr.includes("вторн")||dStr==="вт") targetDay=1;
+    else if(dStr.includes("сред")||dStr==="ср") targetDay=2;
+    else if(dStr.includes("четв")||dStr==="чт") targetDay=3;
+    else if(dStr.includes("пятн")||dStr==="пт") targetDay=4;
+    else if(dStr.includes("субб")||dStr==="сб") targetDay=5;
+    else if(dStr.includes("воск")||dStr==="вс") targetDay=6;
+    if(Array.isArray(p.lessons)){
+      db[targetDay]=Array(7).fill().map((_,i)=>p.lessons[i]?{s:(p.lessons[i].s||"").replace(/\(\s*\)/g,"").replace(/каб\.?\s*[\d\-а-я\/]+/gi,"").trim(),r:(p.lessons[i].r||"").replace(/^каб\.?\s*/i,"").replace(/^[А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.[А-ЯЁ]\.?$/,"").trim()}:{s:"",r:""});
+      day=targetDay;
+    }
+    save(); draw(); m.textContent="Готово! День: "+DAYS[day];
+  }catch(err){m.textContent="Ошибка: "+err.message;}
+}
+const RUS_ALPHA = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+let curCls = localStorage.getItem('s25_cls') || '7А';
+let tmpNum = curCls.replace(/\D/g,'') || '7';
+let tmpLet = curCls.replace(/\d/g,'') || 'А';
+
+function renderClsPicker(){
+  document.getElementById('clsPreview').textContent = tmpNum + tmpLet;
+  document.getElementById('clsNums').innerHTML = [1,2,3,4,5,6,7,8,9,10,11].map(n =>
+    `<button onclick="tmpNum='${n}';renderClsPicker()" style="background:${String(n)===tmpNum?'#3e82f7':'#262b36'};color:#fff;border:none;padding:7px 0;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">${n}</button>`
+  ).join('');
+  document.getElementById('clsLets').innerHTML = RUS_ALPHA.map(l =>
+    `<button onclick="tmpLet='${l}';renderClsPicker()" style="background:${l===tmpLet?'#3e82f7':'#262b36'};color:#fff;border:none;padding:6px 0;border-radius:7px;font-weight:700;cursor:pointer;font-size:11px;">${l}</button>`
+  ).join('');
+}
+let appTheme = localStorage.getItem('s25_theme') || 'dark';
+let selectedStatOff = 0;
+
+function applyAppearance(){
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isLight = appTheme === 'light' || (appTheme === 'sys' && !sysDark);
+  document.body.classList.toggle('light', isLight);
+  ['sys','light','dark'].forEach(t => {
+    const b = document.getElementById('th_' + t);
+    if(b) b.style.background = (t === appTheme) ? '#3e82f7' : '#262b36';
+  });
+}
+
+let smartCfg = Object.assign({ on: false, mute: false, vib: true, useVol: true, vol: 5, restore: true, bell: true, dim: false }, JSON.parse(localStorage.getItem('s25_smart') || '{}'));
+function saveSmart(){ localStorage.setItem('s25_smart', JSON.stringify(smartCfg)); }
+function openSmartEdit(){
+  renderSmartEdit();
+  document.getElementById('smartModal').style.display = 'flex';
+}
+function renderSmartEdit(){
+  document.getElementById('smMuteChk').checked = !!smartCfg.mute;
+  const sub = document.getElementById('smSubControls');
+  sub.style.opacity = smartCfg.mute ? '0.4' : '1';
+  sub.style.pointerEvents = smartCfg.mute ? 'none' : 'auto';
+  document.getElementById('smVibChk').checked = !!smartCfg.vib;
+  document.getElementById('smUseVolChk').checked = !!smartCfg.useVol;
+  document.getElementById('smVolBox').style.display = (smartCfg.useVol && !smartCfg.mute) ? 'flex' : 'none';
+  document.getElementById('smVolRng').value = smartCfg.vol || 5;
+  document.getElementById('smVolLbl').textContent = (smartCfg.vol || 5) + '%';
+  document.getElementById('smRestoreChk').checked = smartCfg.restore !== false;
+  document.getElementById('smBellChk').checked = smartCfg.bell !== false;
+  document.getElementById('smDimChk').checked = !!smartCfg.dim;
+}
+function setTheme(t){ appTheme = t; localStorage.setItem('s25_theme', t); applyAppearance(); }
+function openSettings(){ const cb=document.getElementById("clsBadge"); if(cb) cb.textContent=localStorage.getItem("s25_cls")||"7А"; const sc=document.getElementById("smartChk"); if(sc) sc.checked=!!smartCfg.on; applyAppearance(); document.getElementById('setModal').style.display = 'flex'; }
+
+function renderStats(selOff){
+  selectedStatOff = selOff;
+  const chart = document.getElementById('statChart');
+  const offsets = [-4, -3, -2, -1, 0, 1];
+  const data = offsets.map(off => {
+    const mon = getMonday(off);
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    const k = getWeekKey(off);
+    const wk = allWeeks[k] || [];
+    const dayCounts = DAYS.map((_, i) => (wk[i] || []).filter(x => x && x.s && x.s.trim()).length);
+    const cnt = dayCounts.reduce((a,b) => a + b, 0);
+    return { off, wn: getWeekNum(mon), mon, sun, cnt, dayCounts };
+  });
+  const maxCnt = Math.max(35, ...data.map(d => d.cnt));
+  chart.innerHTML = data.map(d => {
+    const hPct = Math.max(10, Math.round((d.cnt / maxCnt) * 100));
+    const isSel = d.off === selectedStatOff;
+    const col = isSel ? '#3e82f7' : (d.off === 0 ? '#4cd964' : (d.cnt > 0 ? '#5c667a' : '#262b36'));
+    return `<div onclick="renderStats(${d.off})" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;cursor:pointer;">
+      <span style="font-size:11px;font-weight:700;color:${isSel?'#5b9bff':'#fff'};">${d.cnt}</span>
+      <div style="width:100%;height:${hPct}%;background:${col};border-radius:8px 8px 4px 4px;border:${isSel?'2px solid #fff':'none'};transition:0.2s;"></div>
+      <span style="font-size:10px;color:${isSel?'#5b9bff':'#8e8e93'};font-weight:700;">Н.${d.wn}</span>
+    </div>`;
+  }).join('');
+
+  const cur = data.find(d => d.off === selectedStatOff);
+  const mins = cur.cnt * 40;
+  const hrsStr = `${Math.floor(mins/60)} ч ${mins%60} мин`;
+  const daysRow = DAYS.map((n, i) => `<div style="text-align:center;background:#1e232d;padding:4px 0;border-radius:6px;"><div style="font-size:10px;color:#8e8e93;">${n}</div><div style="font-weight:700;color:${cur.dayCounts[i]>0?'#fff':'#555'};">${cur.dayCounts[i]}</div></div>`).join('');
+  document.getElementById('statDetails').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b>Нед. ${cur.wn} (${cur.mon.getDate()} ${MONTHS[cur.mon.getMonth()]} – ${cur.sun.getDate()} ${MONTHS[cur.sun.getMonth()]})</b>
+      <span style="color:#4cd964;font-weight:700;">${cur.cnt} ур.</span>
+    </div>
+    <div style="color:#8e8e93;font-size:11px;">Учебное время за неделю: <b style="color:#fff;">${hrsStr}</b></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">${daysRow}</div>
+    <button onclick="weekOffset=${cur.off};shiftWeek(0);document.getElementById('statModal').style.display='none'" style="background:#2a3242;color:#5b9bff;border:none;padding:7px;border-radius:9px;font-weight:700;cursor:pointer;margin-top:2px;">Перейти к этой неделе →</button>
+  `;
+}
+let wCfg = JSON.parse(localStorage.getItem('s25_wcfg')) || {
+  glass: 0, bg: '#1c1f26', acc: '#5b9bff', layout: 'std', rad: 22, order: ['top','main','sub']
+};
+
+function hexToRgb(hex){
+  const n = parseInt(hex.replace('#',''), 16);
+  return `${(n>>16)&255},${(n>>8)&255},${n&255}`;
+}
+
+function buildWidgetInner(badge, timeTxt, mainTxt, subTxt, roomTxt, isRoomVis){
+  const g = wCfg.glass / 100;
+  const badgeBg = g > 0 ? `rgba(255,255,255,0.16)` : `${wCfg.acc}26`;
+  const badgeCol = g > 0.35 ? '#ffffff' : wCfg.acc;
+  const blocks = {
+    top: `<div style="display:flex;align-items:center;justify-content:${wCfg.layout==='ctr'?'center':'space-between'};gap:8px;padding-right:26px;">
+            <span style="background:${badgeBg};color:${badgeCol};padding:3px 9px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:0.5px;">${badge}</span>
+            <span style="font-size:11px;opacity:0.8;font-weight:600;">${timeTxt}</span>
+          </div>`,
+    main: `<div style="font-size:21px;font-weight:800;letter-spacing:-0.3px;text-align:${wCfg.layout==='ctr'?'center':'left'};">${mainTxt}</div>`,
+    sub: `<div style="display:flex;align-items:center;justify-content:${wCfg.layout==='ctr'?'center':'space-between'};gap:8px;font-size:12px;opacity:0.78;">
+            <span>${subTxt}</span>
+            ${isRoomVis ? `<span style="background:rgba(128,128,128,0.22);padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">${roomTxt}</span>` : ''}
+          </div>`
+  };
+  if(wCfg.layout === 'big'){
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:24px;">
+      <div style="display:flex;flex-direction:column;gap:4px;">${blocks.top}${blocks.main}${blocks.sub}</div>
+      <div style="background:rgba(255,255,255,0.12);padding:10px 12px;border-radius:16px;text-align:center;min-width:74px;">
+        <div style="font-size:10px;opacity:0.75;">СТАТУС</div>
+        <div style="font-size:14px;font-weight:800;color:${badgeCol};margin-top:2px;">${timeTxt.replace(/[^\d:]/g,'')||'—'}</div>
+      </div>
+    </div>`;
+  }
+  return `<div style="display:flex;flex-direction:column;gap:6px;">${wCfg.order.map(k => blocks[k]).join('')}</div>`;
+}
+
+function styleWidgetBox(el){
+  if(!el) return;
+  const g = wCfg.glass / 100;
+  const rgb = hexToRgb(wCfg.bg);
+  const alpha = 0.96 - g * 0.76;
+  const blur = Math.round(g * 24);
+  el.style.borderRadius = wCfg.rad + 'px';
+  if(g > 0){
+    el.style.background = `linear-gradient(135deg, rgba(255,255,255,${(g*0.26).toFixed(2)}) 0%, rgba(${rgb},${alpha.toFixed(2)}) 45%, rgba(255,255,255,${(g*0.10).toFixed(2)}) 100%)`;
+    el.style.backdropFilter = `blur(${blur}px) saturate(160%)`;
+    el.style.webkitBackdropFilter = `blur(${blur}px) saturate(160%)`;
+    el.style.border = `1px solid rgba(255,255,255,${(0.18 + g*0.35).toFixed(2)})`;
+    el.style.boxShadow = `0 10px 28px rgba(0,0,0,0.28), inset 0 1px 1px rgba(255,255,255,${(0.25+g*0.45).toFixed(2)})`;
+    el.style.color = '#ffffff';
+  } else {
+    el.style.background = `rgba(${rgb}, 1)`;
+    el.style.backdropFilter = 'none';
+    el.style.border = '1px solid rgba(255,255,255,0.08)';
+    el.style.boxShadow = '0 8px 20px rgba(0,0,0,0.2)';
+    const lum = parseInt(wCfg.bg.slice(1,3),16)*0.299 + parseInt(wCfg.bg.slice(3,5),16)*0.587 + parseInt(wCfg.bg.slice(5,7),16)*0.114;
+    el.style.color = lum > 155 ? '#11141a' : '#ffffff';
+  }
+}
+
+function openWEdit(){
+  document.getElementById('wgRng').value = wCfg.glass;
+  document.getElementById('wBgCol').value = wCfg.bg;
+  document.getElementById('wAccCol').value = wCfg.acc;
+  document.getElementById('wRadRng').value = wCfg.rad; document.getElementById('wRemIn').value = (wCfg.rem || '').slice(0,50);
+  renderWEdit();
+  document.getElementById('wEditModal').style.display = 'flex';
+}
+
+function moveOrder(idx, dir){
+  const ni = idx + dir;
+  if(ni < 0 || ni >= wCfg.order.length) return;
+  const tmp = wCfg.order[idx]; wCfg.order[idx] = wCfg.order[ni]; wCfg.order[ni] = tmp;
+  renderWEdit();
+}
+
+function getRemBlock(showRem){
+  const txt = (wCfg.rem || '').trim();
+  if(!showRem || !txt) return '';
+  return `<div style="margin-top:8px;padding:6px 9px;background:rgba(255,255,255,0.10);border-radius:11px;border-left:3px solid ${wCfg.acc};">
+    <div style="font-size:9px;font-weight:800;opacity:0.75;letter-spacing:0.4px;margin-bottom:2px;">📌 НЕ ЗАБЫТЬ:</div>
+    <div id="remScroll" style="font-size:11px;line-height:1.35;max-height:38px;overflow-y:auto;overflow-x:hidden;word-break:break-word;padding-right:4px;white-space:pre-line;">${txt.replace(/</g,'&lt;')}</div>
+  </div>`;
+}
+function renderWEdit(){ const rc=document.getElementById("remCnt"); if(rc) rc.textContent=(wCfg.rem||"").length+" / 50";
+  document.getElementById('wgVal').textContent = wCfg.glass + '%';
+  ['std','ctr','big'].forEach(l => {
+    const b = document.getElementById('wl_'+l);
+    if(b) b.style.background = l === wCfg.layout ? '#3e82f7' : '#262b36';
+  });
+  const names = { top: 'Статус и таймер (2 УРОК • 18 мин)', main: 'Название предмета (Алгебра)', sub: 'Следующий урок и кабинет' };
+  document.getElementById('wOrderList').innerHTML = wCfg.order.map((k, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#262b36;padding:6px 10px;border-radius:9px;font-size:11px;">
+      <span>${i+1}. ${names[k]}</span>
+      <div style="display:flex;gap:4px;">
+        <button onclick="moveOrder(${i},-1)" style="background:#14171d;color:#fff;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;">↑</button>
+        <button onclick="moveOrder(${i},1)" style="background:#14171d;color:#fff;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;">↓</button>
+      </div>
+    </div>`).join('');
+  const prev = document.getElementById('wPreview');
+  styleWidgetBox(prev);
+  prev.innerHTML = buildWidgetInner('СКОРО', 'Через 25 мин', 'Алгебра', 'Начало в 08:30', 'каб. 3-21', true) + getRemBlock(true);
+}
+
+function saveWEdit(){
+  localStorage.setItem('s25_wcfg', JSON.stringify(wCfg));
+  document.getElementById('wEditModal').style.display = 'none';
+  upd();
+}
+function openStats(){ renderStats(weekOffset); document.getElementById('statModal').style.display = 'flex'; }
+function openSgo(){ document.getElementById("sgoModal").style.display="flex"; }
+function openClsModal(){
+  tmpNum = curCls.replace(/\D/g,'') || '7';
+  tmpLet = curCls.replace(/\d/g,'') || 'А';
+  renderClsPicker();
+  document.getElementById('clsModal').style.display = 'flex';
+}
+function closeClsModal(saveIt){
+  if(saveIt){
+    curCls = tmpNum + tmpLet;
+    localStorage.setItem('s25_cls', curCls);
+    document.getElementById('clsBadge').textContent = curCls;
+  }
+  document.getElementById('clsModal').style.display = 'none';
+}
+if(document.getElementById('clsBadge')) document.getElementById('clsBadge').textContent = curCls; if(document.getElementById("akey")) document.getElementById("akey").value = localStorage.getItem("pk") || "";
+syncNow();
+setInterval(()=>{ if(isLive){ const n=new Date(); min=n.getHours()*60+n.getMinutes(); document.getElementById("tLbl").textContent=fmt(min)+" (Живое)"; upd(); } }, 10000);
+</script>
+<div id="cropBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:99;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;">
+  <div style="font-size:13px;color:#fff;text-align:center;">Обведи мышкой (пальцем) <b>день недели и столбец класса</b>, или нажми «Отправить всё фото»:</div>
+  <div style="position:relative;max-width:95vw;max-height:72vh;overflow:auto;border:1px solid #444;">
+    <canvas id="cropCvs" style="display:block;cursor:crosshair;touch-action:none;"></canvas>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;"><div id="cropDays" style="display:flex;gap:4px;"></div><input type="date" id="cropDate" onchange="if(this.value){const dt=new Date(this.value);day=(dt.getDay()+6)%7;draw();document.querySelectorAll('#cropDays button').forEach((b,j)=>b.style.background=j===day?'#3e82f7':'#2c3240');}" style="background:#2c3240;color:#fff;border:none;padding:5px 8px;border-radius:10px;font-size:12px;"></div><div style="display:flex;gap:10px;">
+    <button onclick="sendCropped(true)" style="background:#3e82f7;color:#fff;border:none;padding:10px 16px;border-radius:12px;font-weight:700;cursor:pointer;">✂️ Распознать выделенное</button>
+    <button onclick="sendCropped(false)" style="background:#2c3240;color:#fff;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;">Всё фото</button>
+    <button onclick="document.getElementById('cropBox').style.display='none'" style="background:#ff453a;color:#fff;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;">✕</button>
+  </div>
+</div>
+<div id="clsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;border:1px solid #2e3545;border-radius:24px;padding:18px;width:340px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;">Выбор класса: <b id="clsPreview" style="color:#5b9bff;font-size:18px;">7А</b></span>
+      <button onclick="closeClsModal(false)" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:11px;color:#8e8e93;">1. Выбери цифру (1–11):</div>
+    <div id="clsNums" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+    <div style="font-size:11px;color:#8e8e93;">2. Выбери букву (А–Я):</div>
+    <div id="clsLets" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
+    <button onclick="closeClsModal(true)" style="background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;">Готово</button>
+  </div>
+</div>
+<div id="sgoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;border:1px solid #2e3545;border-radius:24px;padding:18px;width:340px;display:flex;flex-direction:column;gap:12px;text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;color:#4cd964;">📗 Сетевой Город (Волгоград)</span>
+      <button onclick="document.getElementById('sgoModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:12px;color:#aaa;margin:0;line-height:1.4;">На телефоне Samsung эта кнопка откроет Сетевой Город прямо внутри приложения и запомнит твой вход (сессию). На ПК сайт откроется в новой вкладке.</p>
+    <a href="#" onclick="window.open('https://sgo.'+'volganet.ru/about.html','_blank')" onclick="document.getElementById('sgoModal').style.display='none'" style="background:#34c759;color:#000;text-decoration:none;padding:10px;border-radius:12px;font-weight:800;font-size:13px;">Открыть sgo.volganet.ru ↗</a>
+  </div>
+</div>
+<div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:24px;padding:18px;width:350px;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:11px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;">⚙️ Настройки и разделы</span>
+      <button onclick="document.getElementById('setModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <button onclick="document.getElementById('setModal').style.display='none';openClsModal()" style="background:#262b36;color:#fff;border:1px solid #323947;padding:9px 8px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+        <span>🎓 Класс:</span><b id="clsBadge" style="color:#5b9bff;">7А</b><span>✏️</span>
+      </button>
+      <button onclick="document.getElementById('setModal').style.display='none';openStats()" style="background:#262b36;color:#fff;border:1px solid #323947;padding:9px 8px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;">📊 График недель</button>
+      <button onclick="document.getElementById('setModal').style.display='none';openHolidays()" style="background:#193329;color:#34c759;border:1px solid #285443;padding:9px 8px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;">🌴 До каникул</button>
+      <button onclick="document.getElementById('setModal').style.display='none';openExcuses()" style="background:#2b213a;color:#c084fc;border:1px solid #483266;padding:9px 8px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;">🎭 Отмазки (200)</button>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;">Тема оформления:</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <button id="th_sys" onclick="setTheme('sys')" style="padding:9px 4px;border:none;border-radius:11px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">Как в системе</button>
+      <button id="th_light" onclick="setTheme('light')" style="padding:9px 4px;border:none;border-radius:11px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">Светлая</button>
+      <button id="th_dark" onclick="setTheme('dark')" style="padding:9px 4px;border:none;border-radius:11px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">Чёрная</button>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;">Автоматизация на уроках (Android):</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:9px 12px;border-radius:12px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;">
+        <input id="smartChk" type="checkbox" onchange="smartCfg.on=this.checked;saveSmart()" style="width:16px;height:16px;accent-color:#3e82f7;">
+        <span>🧠 Умные функции</span>
+      </label>
+      <button onclick="openSmartEdit()" title="Настроить умный режим" style="background:#1c1f26;color:#fff;border:none;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px;">✏️</button>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;">Резервная копия (все недели и настройки):</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <button onclick="exportData()" style="padding:9px 4px;border:none;border-radius:11px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">💾 Скачать файл</button>
+      <button onclick="document.getElementById('impFile').click()" style="padding:9px 4px;border:none;border-radius:11px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">📂 Загрузить</button>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+
+    <button onclick="document.getElementById('setModal').style.display='none'" style="background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;margin-top:2px;">Готово</button>
+  </div>
+</div>
+<div id="statModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:24px;padding:18px;width:355px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;">📊 Статистика по неделям</span>
+      <button onclick="document.getElementById('statModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:11px;color:#8e8e93;text-align:center;">Нажми на любой столбик недели, чтобы увидеть детали:</div>
+    <div id="statChart" style="display:flex;align-items:flex-end;justify-content:space-between;height:140px;background:#14171d;border-radius:16px;padding:14px 10px 8px;gap:6px;"></div>
+    <div id="statDetails" style="background:#14171d;border-radius:14px;padding:12px;font-size:12px;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+<div id="wEditModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:110;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:26px;padding:18px;width:360px;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;">🎨 Конструктор виджета</span>
+      <button onclick="document.getElementById('wEditModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="background:linear-gradient(135deg,#1a2a6c,#b21f1f,#fdbb2d);padding:14px;border-radius:20px;">
+      <div id="wPreview" style="padding:14px 16px;border-radius:22px;transition:0.2s;"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+      <span>💧 Жидкое стекло (iOS):</span>
+      <b id="wgVal" style="color:#5b9bff;">40%</b>
+    </div>
+    <input id="wgRng" type="range" min="0" max="100" step="1" value="40" oninput="wCfg.glass=+this.value;renderWEdit()" style="width:100%;accent-color:#5b9bff;">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+      <label style="background:#262b36;padding:8px 10px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+        <span>Цвет стекла</span>
+        <input type="color" id="wBgCol" value="#1c2230" oninput="wCfg.bg=this.value;renderWEdit()" style="border:none;width:26px;height:22px;background:none;cursor:pointer;">
+      </label>
+      <label style="background:#262b36;padding:8px 10px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+        <span>Акцент</span>
+        <input type="color" id="wAccCol" value="#5b9bff" oninput="wCfg.acc=this.value;renderWEdit()" style="border:none;width:26px;height:22px;background:none;cursor:pointer;">
+      </label>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;">Расположение элементов:</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <button id="wl_std" onclick="wCfg.layout='std';renderWEdit()" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">Обычный</button>
+      <button id="wl_ctr" onclick="wCfg.layout='ctr';renderWEdit()" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">По центру</button>
+      <button id="wl_big" onclick="wCfg.layout='big';renderWEdit()" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">Таймер справа</button>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;">Порядок строк (нажми чтобы поменять местами):</div>
+    <div id="wOrderList" style="display:flex;flex-direction:column;gap:4px;"></div>
+
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;">
+      <span>Скругление углов:</span>
+      <input type="range" id="wRadRng" min="10" max="34" value="22" oninput="wCfg.rad=+this.value;renderWEdit()" style="width:140px;accent-color:#5b9bff;">
+    </div>
+
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;"><span>📌 Напоминания (до/после уроков):</span><b id="remCnt" style="color:#5b9bff;">0 / 50</b></div><textarea id="wRemIn" rows="2" maxlength="50" placeholder="Например: сменка, ключи, циркуль, пенал..." oninput="wCfg.rem=this.value.slice(0,50);renderWEdit()" style="width:100%;box-sizing:border-box;background:#262b36;color:#fff;border:1px solid #353c4d;border-radius:11px;padding:8px;font-family:inherit;font-size:12px;resize:none;outline:none;"></textarea><button onclick="saveWEdit()" style="background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;">Применить к виджету</button>
+  </div>
+</div>
+<div id="noteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:105;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:24px;padding:18px;width:340px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="noteTitle" style="font-weight:700;font-size:15px;">📝 Заметка</span>
+      <button onclick="document.getElementById('noteModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <textarea id="noteArea" rows="5" placeholder="Напиши сюда ДЗ, что взять в школу или о замене..." style="width:100%;box-sizing:border-box;background:#14171d;color:#fff;border:1px solid #2e3545;border-radius:12px;padding:10px;font-family:inherit;font-size:13px;resize:none;outline:none;"></textarea>
+    <div style="display:flex;gap:8px;">
+      <button onclick="saveNote()" style="flex:1;background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;">Сохранить</button>
+      <button onclick="document.getElementById('noteArea').value='';saveNote()" style="background:#2c3240;color:#ff453a;border:none;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;">Очистить</button>
+    </div>
+  </div>
+</div>
+<div id="durModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:110;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:24px;padding:18px;width:320px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="durModalTitle" style="font-weight:700;font-size:15px;">⏱ Длительность урока</span>
+      <button onclick="document.getElementById('durModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <input id="durInput" type="number" min="5" max="90" value="40" style="flex:1;background:#14171d;color:#fff;border:1px solid #3e82f7;border-radius:12px;padding:10px;font-size:18px;font-weight:800;text-align:center;outline:none;">
+      <span style="font-size:14px;color:#8e8e93;font-weight:700;">минут</span>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#ccc;cursor:pointer;background:#262b36;padding:9px 11px;border-radius:11px;">
+      <input id="durAllChk" type="checkbox" style="width:16px;height:16px;accent-color:#3e82f7;">
+      <span>Применить ко всем урокам этого дня</span>
+    </label>
+    <button onclick="applyLessonDur()" style="background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;">Применить</button>
+  </div>
+</div>
+<div id="smartModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:115;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #2e3545;border-radius:24px;padding:18px;width:350px;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700;font-size:15px;">🧠 Настройка умного режима</span>
+      <button onclick="document.getElementById('smartModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:12px;font-weight:700;">
+      <span>🔇 Полностью без звука</span>
+      <input id="smMuteChk" type="checkbox" onchange="smartCfg.mute=this.checked;if(this.checked){smartCfg.vib=false;smartCfg.useVol=false;}renderSmartEdit()" style="width:17px;height:17px;accent-color:#ff453a;">
+    </label>
+
+    <div id="smSubControls" style="display:flex;flex-direction:column;gap:8px;transition:0.2s;">
+      <label style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:12px;">
+        <span>📳 Включить вибрацию</span>
+        <input id="smVibChk" type="checkbox" onchange="smartCfg.vib=this.checked;renderSmartEdit()" style="width:17px;height:17px;accent-color:#3e82f7;">
+      </label>
+
+      <div style="background:#262b36;padding:10px 12px;border-radius:12px;display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:12px;">
+          <span>🔉 Установить громкость (%)</span>
+          <input id="smUseVolChk" type="checkbox" onchange="smartCfg.useVol=this.checked;renderSmartEdit()" style="width:17px;height:17px;accent-color:#3e82f7;">
+        </label>
+        <div id="smVolBox" style="display:none;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;"><span>Уровень звука на уроке:</span><b id="smVolLbl" style="color:#5b9bff;">5%</b></div>
+          <input id="smVolRng" type="range" min="1" max="100" value="5" oninput="smartCfg.vol=+this.value;document.getElementById('smVolLbl').textContent=this.value+'%'" style="width:100%;accent-color:#5b9bff;">
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;color:#8e8e93;margin-top:2px;">Дополнительные действия:</div>
+
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:9px 12px;border-radius:12px;cursor:pointer;font-size:12px;">
+      <span>🔊 Возвращать звук на перемене</span>
+      <input id="smRestoreChk" type="checkbox" onchange="smartCfg.restore=this.checked" style="width:17px;height:17px;accent-color:#34c759;">
+    </label>
+
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:9px 12px;border-radius:12px;cursor:pointer;font-size:12px;">
+      <span>🔔 Уведомлять за 5 мин до урока</span>
+      <input id="smBellChk" type="checkbox" onchange="smartCfg.bell=this.checked" style="width:17px;height:17px;accent-color:#34c759;">
+    </label>
+
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#262b36;padding:9px 12px;border-radius:12px;cursor:pointer;font-size:12px;">
+      <span>📉 Снижать яркость на уроке</span>
+      <input id="smDimChk" type="checkbox" onchange="smartCfg.dim=this.checked" style="width:17px;height:17px;accent-color:#34c759;">
+    </label>
+
+    <button onclick="saveSmart();document.getElementById('smartModal').style.display='none'" style="background:#3e82f7;color:#fff;border:none;padding:10px;border-radius:12px;font-weight:700;cursor:pointer;margin-top:4px;">Сохранить режим</button>
+  </div>
+</div>
+<div id="aiHelpModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:120;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#161920;color:#fff;border:1px solid #3e82f7;border-radius:26px;padding:18px;width:350px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:800;font-size:15px;color:#5b9bff;">🎙️ Быстрый ответ ИИ</span>
+      <button onclick="stopVoice();document.getElementById('aiHelpModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+
+    <button id="micBtn" onclick="toggleVoice()" style="background:linear-gradient(135deg,#3e82f7,#2563eb);color:#fff;border:none;padding:13px;border-radius:16px;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+      <span>🎤 Нажать и продиктовать вопрос</span>
+    </button>
+
+    <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:6px;"><button onclick="document.getElementById('aiTaskPic').click()" title="Прикрепить фото задания" style="background:#262b36;color:#fff;border:1px solid #303746;padding:0 11px;border-radius:11px;cursor:pointer;font-size:15px;">📷</button><input type="file" id="aiTaskPic" accept="image/*" style="display:none" onchange="handleAiPic(event)"><input id="aiQInput" placeholder="Или впиши вопрос / текст для перевода..." onkeydown="if(event.key==='Enter')askAiNow()" style="flex:1;background:#1f242e;color:#fff;border:1px solid #303746;border-radius:11px;padding:9px 11px;font-size:12px;outline:none;">
+      <button onclick="askAiNow()" style="background:#34c759;color:#000;border:none;padding:0 13px;border-radius:11px;font-weight:800;cursor:pointer;">➤</button>
+    </div></div><div id="aiPicPreview" style="display:none;align-items:center;justify-content:space-between;background:#1f242e;padding:6px 10px;border-radius:10px;font-size:11px;color:#4cd964;"><span>🖼 Фото задания прикреплено</span><button onclick="clearAiPic()" style="background:none;border:none;color:#ff453a;cursor:pointer;font-weight:700;">✕</button></div>
+
+    <div style="background:#0f1115;border:1px solid #262b36;border-radius:16px;padding:12px;min-height:110px;max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+      <div id="aiQEcho" style="font-size:11px;color:#8e8e93;font-style:italic;"></div>
+      <div id="aiAnsBox" style="font-size:13px;line-height:1.45;color:#fff;white-space:pre-line;">Нажми на микрофон или напиши вопрос (математика, перевод текста, правило) — ответ появится здесь.</div>
+    </div>
+  </div>
+</div>
+<div id="excModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:125;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #483266;border-radius:24px;padding:16px;width:355px;max-height:88vh;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:800;font-size:15px;color:#c084fc;">🎭 Банк отмазок (200 шт.)</span>
+      <button onclick="document.getElementById('excModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+      <button id="ex_late" onclick="renderExc('late')" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">⏰ Опоздал (50)</button>
+      <button id="ex_hw" onclick="renderExc('hw')" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">📚 Нет ДЗ (50)</button>
+      <button id="ex_skip" onclick="renderExc('skip')" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">🏃 Пропустил (50)</button>
+      <button id="ex_item" onclick="renderExc('item')" style="padding:8px 4px;border:none;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;background:#262b36;">🎒 Забыл вещь (50)</button>
+    </div>
+    <button onclick="rndExc()" style="background:linear-gradient(135deg,#9333ea,#6b21a8);color:#fff;border:none;padding:9px;border-radius:11px;font-weight:700;font-size:12px;cursor:pointer;">🎲 Выдать случайную из раздела</button>
+    <div id="excList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;max-height:52vh;"></div>
+  </div>
+</div>
+<div id="holModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:125;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:#1c1f26;color:#fff;border:1px solid #285443;border-radius:24px;padding:18px;width:355px;max-height:88vh;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:800;font-size:15px;color:#34c759;">🌴 Каникулы (Триместры)</span>
+      <button onclick="document.getElementById('holModal').style.display='none'" style="background:#2c3240;color:#fff;border:none;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+    </div>
+
+    <div id="holHero" style="background:linear-gradient(135deg,#132e22,#1c3d30);border:1px solid #2e634d;border-radius:18px;padding:14px;text-align:center;"></div>
+
+    <div style="display:flex;gap:6px;">
+      <button onclick="askAiHolidays()" style="flex:1;background:#262b36;color:#5b9bff;border:1px solid #353f54;padding:8px;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;">🤖 Уточнить график у ИИ</button>
+      <button id="holEditBtn" onclick="toggleHolEdit()" style="background:#262b36;color:#fff;border:none;padding:8px 11px;border-radius:10px;font-weight:700;font-size:11px;cursor:pointer;">✏️ Даты</button>
+    </div>
+
+    <div id="holAiMsg" style="display:none;background:#14171d;border-radius:10px;padding:8px 10px;font-size:11px;color:#8ab4f8;line-height:1.4;"></div>
+    <div id="holList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:42vh;"></div>
+  </div>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
